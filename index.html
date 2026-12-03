@@ -1227,7 +1227,7 @@ function vPrograms(){
  const chip=o=>`<button class="pgchip ${o.k===G.sel?'on':''}" data-pg="${esc(o.k)}"><span class="pgic">${o.type==='ev'?'📍':'💰'}</span><span><b>${esc(o.name)}</b><small>${o.P.length} người · ${pgWhen(o)}</small></span></button>`;
  const grp=(t,L)=>L.length?`<div class="pggrp"><div class="pgglbl">${t}</div><div class="pgrow">${L.map(chip).join('')}</div></div>`:'';
  return `<div class="band pgx"><h2 style="margin:0 0 4px">Chương trình / Chiến dịch</h2><p class="mut" style="margin:0 0 12px">Bấm chọn một chương trình → thấy ngay ai đã chốt, ai còn chờ. Đổi tình trạng ngay trên danh sách. Báo cáo gửi đi bấm nút <b>📊 Báo cáo</b>.</p>
- ${grp('Sắp diễn ra',up)}${grp('Chương trình bán / chiến dịch đang chạy',run)}${past.length?`<details class="pgpast" ${past.some(o=>o.k===G.sel)?'open':''}><summary>Đã qua (${past.length})</summary><div class="pgrow">${past.map(chip).join('')}</div></details>`:''}
+ ${grp('Sắp diễn ra',up)}${grp('Đang chạy / chưa ghi ngày',run)}${past.length?`<details class="pgpast" ${past.some(o=>o.k===G.sel)?'open':''}><summary>Đã qua (${past.length})</summary><div class="pgrow">${past.map(chip).join('')}</div></details>`:''}
  ${cur?pgWork(cur):'<p class="mut">Chưa có chương trình nào. Gắn "Chương trình / chiến dịch" hoặc ghi "Tham gia offline / sự kiện" trong hồ sơ học viên để chương trình hiện ở đây.</p>'}</div>`}
 function pgWork(o){
  const G=S.pg,ord=PG_ORD[o.type],C={};o.P.forEach(p=>C[p.cls]=(C[p.cls]||0)+1);

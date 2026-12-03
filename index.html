@@ -691,6 +691,7 @@ body.zfull{overflow:hidden}
 @media(max-width:700px){.pgtbl thead{display:none}.pgtbl,.pgtbl tbody,.pgtbl tr,.pgtbl td{display:block;width:auto!important;min-width:0!important}.pgtbl tr{border-bottom:1px solid var(--line);padding:8px 2px}.pgtbl td{padding:3px 6px!important;border:0!important;max-width:none!important}.pgtbl td:first-child,.pgtbl td:empty{display:none}.pgsel{max-width:100%}.pgwork{padding:12px}}
 .pgtel{color:#93c5fd;white-space:nowrap}.pgrep{margin:0 0 14px}
 .hsfmt .rpwrap{margin:0 0 14px}.hsfmt table.rp td{vertical-align:top}
+#view table.rpco tr:hover,#view table.rpco tr:hover>td{background:transparent!important}
 .pglink{display:block;margin:10px 0 4px;padding:11px 14px;border-radius:12px;border:1.5px dashed #f97316;color:#fed7aa;text-decoration:none;background:rgba(249,115,22,.08)}.pglink:hover{background:rgba(249,115,22,.16)}
 .evline{margin-top:8px;padding:6px 9px;border-radius:8px;background:rgba(52,211,153,.12);color:#34d399;font-size:12.5px;line-height:1.4}
 .zxbub a.zxa{color:#0068ff;text-decoration:none;word-break:break-all}.zxbub a.zxa:hover{text-decoration:underline}
@@ -1231,7 +1232,11 @@ function vPrograms(){
  const grp=(t,L)=>L.length?`<div class="pggrp"><div class="pgglbl">${t}</div><div class="pgrow">${L.map(chip).join('')}</div></div>`:'';
  return `<div class="band pgx"><h2 style="margin:0 0 4px">Chương trình / Chiến dịch</h2><p class="mut" style="margin:0 0 12px">Bấm chọn một chương trình → thấy ngay ai đã chốt, ai còn chờ. Đổi tình trạng ngay trên danh sách. Danh sách in theo mẫu công ty — bấm <b>Tải Excel</b> / <b>In PDF</b> để gửi đi.</p>
  ${grp('Sắp diễn ra',up)}${grp('Đang chạy / chưa ghi ngày',run)}${past.length?`<details class="pgpast" ${past.some(o=>o.k===G.sel)?'open':''}><summary>Đã qua (${past.length})</summary><div class="pgrow">${past.map(chip).join('')}</div></details>`:''}
- ${cur?pgWork(cur):'<p class="mut">Chưa có chương trình nào. Gắn "Chương trình / chiến dịch" hoặc ghi "Tham gia offline / sự kiện" trong hồ sơ học viên để chương trình hiện ở đây.</p>'}</div>`}
+ ${cur?pgWork(cur):'<p class="mut">Chưa có chương trình nào. Gắn "Chương trình / chiến dịch" hoặc ghi "Tham gia offline / sự kiện" trong hồ sơ học viên để chương trình hiện ở đây.</p>'}
+ ${A.length?pgOverview([...up,...run,...past]):''}</div>`}
+function pgOverview(L){const row=o=>{const c={};o.P.forEach(p=>c[p.cls]=(c[p.cls]||0)+1);const m=pgMoney(o.P);return [`<b>${o.type==='ev'?'📍':'💰'} ${esc(o.name)}</b> <small style="color:#666">(${pgWhen(o)})</small><br><small style="color:#555">${Object.entries(c).map(([k,v])=>esc(k)+': '+v).join(' · ')}</small>`,`<button class="ovn" data-pg="${esc(o.k)}" title="Xem chương trình này">${o.P.length}</button>`,VND(m.dd),VND(m.no)]};
+ const tot=pgMoney(L.flatMap(o=>o.P));
+ return `<div class="pgov ovp" id="pgov" style="margin-top:18px">${rpTable({id:'pg-ov',title:'Báo cáo tổng các chương trình / chiến dịch',cols:[['Chương trình / chiến dịch','l'],['Số lượng','c'],['Doanh thu','n'],['Công nợ cần thu','n']],rows:L.map(row),total:['Tổng cộng',L.reduce((a,o)=>a+o.P.length,0),VND(tot.dd),VND(tot.no)],note:'Số lượng = số học viên (gộp theo số điện thoại) của từng chương trình; một người tham gia nhiều chương trình được tính ở mỗi chương trình. Doanh thu = số tiền đã thu, công nợ chỉ tính các lượt đã nhập học phí. Bấm vào số lượng để mở chương trình.'})}</div>`}
 function pgWork(o){
  const G=S.pg,ord=PG_ORD[o.type],C={};o.P.forEach(p=>C[p.cls]=(C[p.cls]||0)+1);
  const cls=[...ord.filter(c=>C[c]),...Object.keys(C).filter(c=>!ord.includes(c))];
@@ -1248,10 +1253,11 @@ function pgWork(o){
  const no=p=>{const n=p.rs.filter(hasPay).reduce((a,r)=>a+congNo(r),0);return n?`<b style="color:var(--warn)">${VND(n)}</b>`:'<span class="mut">–</span>'};
  return `<div class="pgwork" id="pgwork">
  <div class="pgtop"><div><div class="pgname">${o.type==='ev'?'📍':'💰'} ${esc(o.name)}</div><div class="mut sm">${o.type==='ev'?'Sự kiện offline':'Chương trình bán / chiến dịch'} · ${o.P.length} học viên · <b style="color:var(--gold2)">${pgWhen(o)}</b></div></div>
- <div class="pgbtns"><button class="btn ${G.rep?'':'ghost'}" data-pgrep="1">📊 ${G.rep?'Ẩn báo cáo tổng hợp':'Báo cáo tổng hợp'}</button></div></div>
- ${G.rep?pgReport(o,cls):''}
+ </div>
  <div class="pgtiles">${tile('all',o.P.length,'Tất cả','#f5c451')}${cls.map(c=>tile(c,C[c],c,pgCol(c))).join('')}
   <div class="pgt money"><b>${TR(mo.dd)}</b><span>Doanh thu đã thu</span></div><div class="pgt money" style="--tc:#fb923c"><b style="color:var(--warn)">${TR(mo.no)}</b><span>Công nợ cần thu</span></div></div>
+ ${pgReport(o,cls)}
+ <h3 style="margin:6px 0 8px">Danh sách học viên</h3>
  <div class="pgbar"><input class="inp" id="pgq" placeholder="🔍 Tìm tên hoặc số điện thoại" value="${esc(G.q||'')}" autocomplete="off">
  <select class="inp" id="pgpt" style="width:auto"><option value="">Tất cả người phụ trách</option>${staff.map(s=>`<option ${G.pt===s?'selected':''}>${esc(s)}</option>`).join('')}<option value="-" ${G.pt==='-'?'selected':''}>Chưa phân công</option></select>
  <span class="mut sm">Đang xem <b>${L.length}</b>/${o.P.length}${G.f!=='all'?` · <b>${esc(G.f)}</b> <button class="linkbtn" data-pgf="all">bỏ lọc</button>`:''}</span></div>
@@ -1267,7 +1273,7 @@ function pgReport(o,cls){
  const rows=Object.keys(G).sort().reverse().map(k=>[`<b>${esc(k)}</b>${sub(G[k])}`,G[k].length,...mm(G[k])]).concat(cls.map(c=>{const L=P.filter(p=>p.cls===c);return [`<span style="color:#333">Tình trạng: <b>${esc(c)}</b></span>`,L.length,'','']}));
  const Ls=P.slice().sort((a,b)=>cls.indexOf(a.cls)-cls.indexOf(b.cls)||String(a.m.hoTen).localeCompare(String(b.m.hoTen),'vi'));
  const rows2=Ls.map((p,i)=>[i+1,esc(p.m.hoTen||''),esc(p.m.sdt||''),esc(p.rs.map(r=>cName(r.khoa)+' '+(r.nam||'')).join(', ')),`<b style="color:${/Không|Chưa đóng/.test(p.cls)?'#b91c1c':/form|cọc/.test(p.cls)?'#b45309':'#047857'}">${esc(p.st)}</b>`,esc(p.note||''),esc(arr(p.m.phuTrach).join(', ')),VND(p.rs.filter(hasPay).reduce((a,r)=>a+congNo(r),0))]);
- return `<div class="pgrep">${rpTable({id:'pg-bc',title:'Báo cáo chương trình '+o.name,cols:[['Nhóm học viên','l'],['Số lượng','c'],['Doanh thu','n'],['Công nợ cần thu','n']],rows,total:['Tổng cộng',P.length,...mm(P)],note:'Nhóm theo khóa/năm của học viên (ưu tiên hồ sơ CMA Diamond); các dòng "Tình trạng" đếm theo tình trạng. Cập nhật lúc '+new Date().toLocaleString('vi-VN')+'.'})}
+ return `<div class="pgrep">${rpTable({id:'pg-bc',title:'Báo cáo tổng chương trình '+o.name,cols:[['Nhóm học viên','l'],['Số lượng','c'],['Doanh thu','n'],['Công nợ cần thu','n']],rows,total:['Tổng cộng',P.length,...mm(P)],note:'Nhóm theo khóa/năm của học viên (ưu tiên hồ sơ CMA Diamond); các dòng "Tình trạng" đếm theo tình trạng. Cập nhật lúc '+new Date().toLocaleString('vi-VN')+'.'})}
 </div>`}
 async function pgSetSt(sel){const id=sel.dataset.pgid,x=S.list.find(r=>r.id===id),o=pgAll().find(o=>o.k===S.pg.sel);if(!x||!o)return;const e=o.name,v=sel.value;
  const ls=String(x.suKien||'').split('\n'),i=ls.findIndex(l=>l.trim().startsWith(e)),note=i>=0?evInfo(x,e).note:'';const nl=`${e}: ${v}${note?' ('+note+')':''}`;
@@ -3131,7 +3137,7 @@ document.addEventListener('click',async e=>{
  if(t.dataset.nam){S.f.nam=t.dataset.nam;render();return}
  if(t.dataset.nhom){S.f.nhom=t.dataset.nhom;render();return}
  if(t.matches('a.f')&&t.dataset.eco){S.f.fam='F'+(+t.dataset.eco+1);const cs=coursesOf(S.f.fam);if(cs.length&&famOf(S.f.khoa)!==S.f.fam){S.f.khoa=cs[0][0];S.f.nhom='all'}}
- if(t.dataset.pg){S.pg=S.pg||{};S.pg.sel=t.dataset.pg;S.pg.f='all';S.pg.q='';S.pg.pt='';render();setTimeout(()=>{const v=document.getElementById('pgwork');if(v&&innerWidth<900)v.scrollIntoView({behavior:'smooth',block:'start'})},60);return}
+ if(t.dataset.pg){S.pg=S.pg||{};S.pg.sel=t.dataset.pg;S.pg.f='all';S.pg.q='';S.pg.pt='';render();setTimeout(()=>{const v=document.getElementById('pgwork');if(v&&(innerWidth<900||t.classList.contains('ovn')))v.scrollIntoView({behavior:'smooth',block:'start'})},60);return}
  if(t.dataset.pgf){S.pg.f=t.dataset.pgf;render();return}
  if(t.dataset.pgrep){S.pg.rep=S.pg.rep?0:1;render();return}
  if(t.dataset.evk&&t.matches('[data-evk]')){S.pg=S.pg||{};S.pg.sel='ev:'+t.dataset.evk;S.pg.f='all';S.pg.rep=0;location.hash='#chuong-trinh';return}

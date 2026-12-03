@@ -670,6 +670,7 @@ body.zfull{overflow:hidden}
 .zxstkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:4px;padding:4px 10px 10px;height:250px;overflow:auto;align-content:start}.zxstkg button{border:0;background:none;padding:4px;border-radius:8px;cursor:pointer;aspect-ratio:1}.zxstkg button:hover{background:#eef3fb}.zxstkg img{width:100%;height:100%;object-fit:contain}
 .zxbub.stk{background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important}.zxstkimg{width:120px;height:120px;object-fit:contain;display:block}.zxbub.stk .zxt{background:#ffffffcc;border-radius:8px;padding:1px 6px}
 .zxvidw{position:relative;max-width:min(360px,60vw)}.zxvid{display:block;width:100%;max-height:420px;background:#000;border-radius:10px}.zxvdur{position:absolute;left:8px;top:8px;background:#0009;color:#fff;font-size:11.5px;padding:1px 6px;border-radius:8px;pointer-events:none}.zxvdl{position:absolute;right:8px;top:8px;background:#0009;color:#fff!important;text-decoration:none;border-radius:6px;padding:0 6px;font-size:14px}
+.evdet{margin-top:14px;padding:12px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:rgba(255,255,255,.03)}.evhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;font-size:17px}
 .evline{margin-top:8px;padding:6px 9px;border-radius:8px;background:rgba(52,211,153,.12);color:#34d399;font-size:12.5px;line-height:1.4}
 .zxbub a.zxa{color:#0068ff;text-decoration:none;word-break:break-all}.zxbub a.zxa:hover{text-decoration:underline}
 .zxnew{position:absolute;right:20px;top:18px;border:0;background:none;color:#5a6981;cursor:pointer;display:flex;align-items:center;padding:2px;border-radius:6px}.zxnew b{font-size:14px;margin-left:-4px;margin-top:-10px}.zxnew:hover{background:#dfe3e8;color:#0068ff}.zx .zxs input{padding-right:40px}
@@ -923,7 +924,7 @@ function vHome(){
   <div class="stat"><b style="color:${urgent?'var(--warn)':'inherit'}">${urgent}</b><span>Cần chăm sóc gấp · ${noOwner} chưa có người phụ trách</span></div>
  </div>${hasReal()?(()=>{const B=realBuyers(),pd=B.reduce((a,b)=>a+b.daThu,0),db=B.reduce((a,b)=>a+b.no,0);return `<a class="panel" href="#doanh-thu" style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-top:14px;text-decoration:none;color:inherit"><b>Doanh thu thật</b><span>Đã thu <b style="color:#34d399">${TR(pd)}</b></span><span>Công nợ cần thu <b style="color:var(--warn)">${TR(db)}</b></span><span class="mut">${B.length} lượt đăng ký · xem chi tiết →</span></a>`})():''}
  <h3 style="margin:22px 0 0">Báo cáo tổng</h3>
- ${courseOverview()}${staffOverview()}</div>`;
+ ${courseOverview()}${eventOverview()}${staffOverview()}</div>`;
 }
 
 function filtered(){
@@ -1146,7 +1147,7 @@ function vCustomers(){
  const classChips=rs=>`<div class="hvrow">${rs.map(r=>`<button class="chip chipbtn ${isDia(r)?'dia':''}" data-open="${esc(r.id)}" title="Mở hồ sơ lớp này"><i style="background:${stColor(r.trangThai)}"></i>${esc(courseTxt(r))} · ${esc(r.nam||'')}${hasPay(r)?' · '+esc(payName(payKey(r)).toLowerCase())+(congNo(r)?' · công nợ '+TR(congNo(r)):''):''}</button>`).join('')}</div>`;
  return `<div class="band"><h2>Khách hàng</h2><p class="mut" style="margin:0 0 12px">Toàn bộ khách hàng trong CRM. Mỗi người một thẻ, hiện đủ các lớp đã và đang học. Bấm vào lớp để mở hồ sơ của lớp đó.</p>
  ${demoBar()}
- ${courseOverview()}
+ ${courseOverview()}${eventOverview()}
  <div class="kpis"><div><b>${list.length}</b><span>Khách hàng</span></div><div><b>${recs.length}</b><span>Lượt đăng ký lớp</span></div><div><b>${multi}</b><span>Học từ 2 lớp trở lên</span></div><div><b>${list.filter(x=>x.rs.some(r=>r.trangThai==='Cần chăm sóc gấp')).length}</b><span>Cần chăm sóc gấp</span></div>${recs.some(hasPay)?`<div><b>${TR(recs.reduce((a,r)=>a+n0(r.daDong),0))}</b><span>Đã thu</span></div><div><b style="color:var(--warn)">${TR(recs.reduce((a,r)=>a+congNo(r),0))}</b><span>Công nợ cần thu</span></div>`:''}</div>
  <div class="fbar"><div class="bar">
   <input class="inp" id="cq" placeholder="Tìm tên, số điện thoại, công việc" value="${esc(c.q)}" style="flex:1 1 240px">
@@ -1161,6 +1162,28 @@ function vCustomers(){
  ${personaPanel()}
  <details class="morebox"><summary>Các nhánh khác của ô Khách hàng (đang xây dần)</summary>${subsHTML(MODS[0])}</details></div>`;
 }
+
+function evLine(x,e){return String(x.suKien||'').split('\n').find(l=>l.trim().startsWith(e))||''}
+function evInfo(x,e){const l=evLine(x,e),rest=l.trim().slice(e.length).replace(/^\s*:\s*/,''),m=rest.match(/^([^(]*?)\s*(?:\((.*)\))?\s*$/)||[];return {st:(m[1]||rest||'Có tham gia').trim()||'Có tham gia',note:(m[2]||'').trim()}}
+const evDate=e=>{const m=String(e).match(/(\d{1,2})(?:-(\d{1,2}))?[./](\d{1,2})[./](\d{2,4})/);return m?(+('20'+String(m[4]).slice(-2)))*10000+(+m[3])*100+(+m[1]):0};
+const evCls=st=>/không/i.test(st)?'Không tham gia':/chưa kết nối|chưa liên hệ/i.test(st)?'Chưa kết nối được':/điền form/i.test(st)?'Đã điền form (chờ xác nhận)':/check-?in|đã tham gia|có mặt/i.test(st)?'Đã tham gia / check-in':/đăng ký/i.test(st)?'Đã đăng ký':st;
+function evPeople(e){const kp=r=>phoneN(r.sdt)||'n:'+String(r.hoTen||'').trim().toLowerCase(),M=new Map();S.list.filter(x=>evOf(x).includes(e)).forEach(r=>{const k=kp(r);if(!M.has(k))M.set(k,[]);M.get(k).push(r)});return [...M.values()].map(rs=>{rs.sort((a,b)=>(isDia(b)?1:0)-(isDia(a)?1:0)||String(b.nam||'').localeCompare(String(a.nam||'')));const m=rs[0],I=evInfo(rs.find(r=>evLine(r,e))||m,e);return {m,rs,st:I.st,cls:evCls(I.st),note:I.note}})}
+function eventOverview(){const evs={};S.list.forEach(x=>evOf(x).forEach(e=>{evs[e]=1}));const E=Object.keys(evs).map(e=>({e,P:evPeople(e)})).filter(o=>o.P.length>=3).sort((a,b)=>evDate(b.e)-evDate(a.e)||b.P.length-a.P.length);if(!E.length)return '';
+ const pay=P=>{const R=P.flatMap(p=>p.rs).filter(r=>hasPay(r)&&r.chuongTrinh&&evOf(r).length);return [VND(R.reduce((a,r)=>a+n0(r.daDong),0)),VND(R.reduce((a,r)=>a+congNo(r),0))]};
+ const rows=E.map(({e,P})=>{const c={};P.forEach(p=>c[p.cls]=(c[p.cls]||0)+1);return [`<b>${esc(e)}</b><br><small style="color:#555">${Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([k,v])=>esc(k)+': '+v).join(' · ')}</small>`,`<button class="ovn" data-evk="${esc(e)}" title="Xem báo cáo & danh sách">${P.length}</button>`,...pay(P)]});
+ const all=E.reduce((a,o)=>a+o.P.length,0);
+ return `<div class="ovp" id="evov">${rpTable({id:'ov-offline',title:'Tổng quan chương trình Offline / sự kiện',cols:[['Chương trình / sự kiện','l'],['Số lượng','c'],['Doanh thu','n'],['Công nợ cần thu','n']],rows,total:['Tổng cộng',all,...pay(E.flatMap(o=>o.P))],note:'Số lượng = số học viên (gộp theo số điện thoại) có ghi tham gia sự kiện trong mục "Tham gia offline / sự kiện" của hồ sơ. Dòng nhỏ là tình trạng tham gia. Doanh thu / công nợ chỉ tính khi hồ sơ có nhập học phí cho chương trình. <b>Bấm vào số lượng để xem báo cáo chi tiết và danh sách từng người.</b>'})}${S.evSel&&evs[S.evSel]?eventDetail(S.evSel):''}</div>`}
+function eventDetail(e){const P=evPeople(e).sort((a,b)=>String(a.cls).localeCompare(String(b.cls))||String(a.m.hoTen).localeCompare(String(b.m.hoTen),'vi')),yrOf=p=>{const d=p.rs.find(isDia);return d?'CMA Diamond '+(d.nam||''):cName(p.m.khoa)+' '+(p.m.nam||'')};
+ const G={};P.forEach(p=>{const k=yrOf(p);(G[k]=G[k]||[]).push(p)});
+ const sub=L=>{const c={};L.forEach(p=>c[p.cls]=(c[p.cls]||0)+1);return `<br><small style="color:#555">${Object.entries(c).map(([k,v])=>esc(k)+': '+v).join(' · ')}</small>`};
+ const money=L=>{const R=L.flatMap(p=>p.rs).filter(r=>hasPay(r)&&r.chuongTrinh&&evOf(r).length);return [VND(R.reduce((a,r)=>a+n0(r.daDong),0)),VND(R.reduce((a,r)=>a+congNo(r),0))]};
+ const rows1=Object.keys(G).sort().reverse().map(k=>[`<b>${esc(k)}</b>${sub(G[k])}`,G[k].length,...money(G[k])]);
+ const C={};P.forEach(p=>(C[p.cls]=C[p.cls]||[]).push(p));
+ const rows1b=Object.entries(C).sort((a,b)=>b[1].length-a[1].length).map(([k,L])=>[`<span style="color:#333">Tình trạng: <b>${esc(k)}</b></span>`,L.length,'','']);
+ const rows2=P.map((p,i)=>[i+1,`<button class="ovn" style="text-decoration:none;padding:0" data-open="${esc(p.m.id)}">${esc(p.m.hoTen||'')}</button>`,esc(p.m.sdt||''),esc(p.rs.map(r=>cName(r.khoa)+' '+(r.nam||'')).join(', ')),`<b style="color:${/Không/.test(p.cls)?'#b91c1c':/form/.test(p.cls)?'#b45309':'#047857'}">${esc(p.st)}</b>`,esc(p.note),esc(arr(p.m.phuTrach).join(', '))]);
+ return `<div class="evdet" id="evdet"><div class="evhead"><b>📍 ${esc(e)}</b><button class="btn ghost" data-evk="">✕ Đóng</button></div>
+ ${rpTable({id:'ev-bc',title:'Báo cáo chương trình '+e,cols:[['Nhóm học viên','l'],['Số lượng','c'],['Doanh thu','n'],['Công nợ cần thu','n']],rows:rows1.concat(rows1b),total:['Tổng cộng',P.length,...money(P)],note:'Nhóm theo khóa/năm đồng hành của học viên (ưu tiên hồ sơ CMA Diamond). Các dòng "Tình trạng" đếm theo tình trạng tham gia. Cập nhật lúc '+new Date().toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'})+'.'})}
+ ${rpTable({id:'ev-ds',title:'Danh sách học viên — '+e,cols:[['STT','c'],['Họ và tên','l'],['Số điện thoại','l'],['Khóa / năm','l'],['Tình trạng','l'],['Ghi chú','l'],['Phụ trách','l']],rows:rows2,minw:900,note:'Bấm vào tên để mở hồ sơ học viên. Tải Excel để gửi bộ phận khác.'})}</div>`}
 function courseOverview(){
  const L=S.list,keyP=r=>phoneN(r.sdt)||'n:'+String(r.hoTen||'').trim().toLowerCase(),yr=r=>String(r.nam||'2026');
  const ks=Object.keys(COURSES).concat([...new Set(L.map(r=>r.khoa||'').filter(k=>!COURSES[k]))]);
@@ -2998,6 +3021,7 @@ document.addEventListener('click',async e=>{
  if(t.dataset.nam){S.f.nam=t.dataset.nam;render();return}
  if(t.dataset.nhom){S.f.nhom=t.dataset.nhom;render();return}
  if(t.matches('a.f')&&t.dataset.eco){S.f.fam='F'+(+t.dataset.eco+1);const cs=coursesOf(S.f.fam);if(cs.length&&famOf(S.f.khoa)!==S.f.fam){S.f.khoa=cs[0][0];S.f.nhom='all'}}
+ if(t.dataset.evk!==undefined&&t.matches('[data-evk]')){S.evSel=t.dataset.evk||'';render();if(S.evSel)setTimeout(()=>{const v=document.getElementById('evdet');if(v)v.scrollIntoView({behavior:'smooth',block:'start'})},60);return}
  if(t.dataset.ovk){const [k,y]=t.dataset.ovk.split('|');S.f={...S.f,fam:famOf(k)||S.f.fam,khoa:k,nam:y,nhom:'all',form:'all'};if(location.hash==='#san-pham'){render();setTimeout(()=>{const v=document.querySelector('.viewbar');if(v)v.scrollIntoView({behavior:'smooth',block:'start'})},60)}else{location.hash='san-pham';setTimeout(()=>{const v=document.querySelector('.viewbar');if(v)v.scrollIntoView({block:'start'})},400)}return}
  if(t.dataset.fam){S.f.fam=t.dataset.fam;const cs=coursesOf(S.f.fam);if(cs.length&&famOf(S.f.khoa)!==S.f.fam){S.f.khoa=cs[0][0];S.f.nhom='all'}S.f.nam='all';render();return}
  if(t.id==='closeD'){closeDrawer();return}

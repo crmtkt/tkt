@@ -1810,6 +1810,48 @@ function zSrchMark(dir){const Z=S.z,M=$('#zmsgs');if(!M)return;const q=String(Z.
  const H=rows.filter(r=>{const b=r.querySelector('.zxbub');return b&&b.innerText.toLowerCase().includes(q)});H.forEach(r=>r.classList.add('zhit'));if(!H.length){if(n)n.textContent='0 kết quả (trong tin đã tải)';return}
  if(Z.msi==null||Z.msi>=H.length)Z.msi=H.length-1;if(dir)Z.msi=(Z.msi+dir+H.length)%H.length;const c=H[Z.msi];c.classList.add('zcur');if(dir!==0||Z.msJump){c.scrollIntoView({block:'center'});Z.msJump=0}if(n)n.textContent=(Z.msi+1)+' / '+H.length}
 function zQJump(t){const M=$('#zmsgs');t=String(t||'').trim().toLowerCase();if(!M||!t)return;const r=[...M.querySelectorAll('.zxrow')].reverse().find(r=>{const b=r.querySelector('.zxbub');if(!b)return false;const c=b.cloneNode(true);c.querySelectorAll('.zxq,.zxfrom,.zxt,.zxrx').forEach(x=>x.remove());return c.innerText.trim().toLowerCase().startsWith(t.slice(0,40))});if(!r){toast('Tin gốc nằm xa hơn — kéo lên để tải thêm tin cũ.');return}r.scrollIntoView({block:'center'});r.classList.remove('zflash');void r.offsetWidth;r.classList.add('zflash')}
+/* Dán nội dung có định dạng (Word, Google Docs, Notion, web, ChatGPT/Claude…) vào ô soạn Zalo: giữ đậm/nghiêng/gạch chân/gạch ngang, xuống dòng, gạch đầu dòng, đánh số, thụt lề */
+function zRichFromHTML(html){const doc=new DOMParser().parseFromString(html,'text/html');doc.querySelectorAll('style,script,meta,title,head,xml,o\\:p').forEach(e=>e.remove());
+ let out='';const R=[];const BLK=/^(P|DIV|H[1-6]|LI|UL|OL|TR|TABLE|BLOCKQUOTE|PRE|SECTION|ARTICLE|HEADER|FOOTER|DT|DD|FIGURE|HR)$/;
+ let bare=-1;const nl=()=>{if(out.length===bare)return;if(out&&!out.endsWith('\n'))out+='\n'};
+ const fw=(el,inh)=>{const s=el.style||{},w=s.fontWeight;if(w)return w==='bold'||w==='bolder'||+w>=600;if(/^(B|STRONG|H1|H2|H3|H4|TH)$/.test(el.tagName))return !(el.id||'').startsWith('docs-internal-guid');return inh};
+ const hexOf=c=>{const m=String(c||'').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);let r,g,b;if(m){r=+m[1];g=+m[2];b=+m[3]}else{const h=String(c||'').trim().replace('#','');if(!/^[0-9a-f]{6}$/i.test(h))return '';r=parseInt(h.slice(0,2),16);g=parseInt(h.slice(2,4),16);b=parseInt(h.slice(4,6),16)}
+  const mx=Math.max(r,g,b),mn=Math.min(r,g,b);if(mx-mn<70||mx<120)return '';let hue=0;const d=mx-mn;if(mx===r)hue=((g-b)/d+6)%6*60;else if(mx===g)hue=((b-r)/d+2)*60;else hue=((r-g)/d+4)*60;
+  if(hue<18||hue>=330)return 'c_db342e';if(hue<40)return 'c_f27806';if(hue<70)return 'c_f7b503';if(hue>=90&&hue<170)return 'c_15a85f';return ''};
+ const walk=(n,st,lst)=>{
+  if(n.nodeType===3){let t=n.nodeValue.replace(/ /g,' ');if(!st.pre)t=t.replace(/[\r\n\t ]+/g,' ');if(!t)return;if((!out||out.endsWith('\n'))&&!st.pre)t=t.replace(/^ +/,'');if(!t)return;const a=out.length;out+=t;
+   ['b','i','u','s'].forEach(k=>{if(st[k])R.push({start:a,len:t.length,st:k})});if(st.c)R.push({start:a,len:t.length,st:st.c});return}
+  if(n.nodeType!==1)return;const el=n,tg=el.tagName,cs=el.style||{};if(cs.display==='none')return;
+  if(tg==='BR'){out+='\n';return}if(tg==='HR'){nl();out+='────────\n';return}if(tg==='IMG')return;
+  const s2=Object.assign({},st);s2.b=fw(el,st.b);if(/^(I|EM)$/.test(tg)||cs.fontStyle==='italic')s2.i=true;if(cs.fontStyle==='normal')s2.i=false;
+  const td=(cs.textDecoration||'')+' '+(cs.textDecorationLine||'');if(tg==='U'||(/underline/.test(td)&&tg!=='A'))s2.u=true;if(/^(S|STRIKE|DEL)$/.test(tg)||/line-through/.test(td))s2.s=true;
+  if(tg==='PRE'||tg==='CODE'&&el.parentElement&&el.parentElement.tagName==='PRE')s2.pre=true;const hc=hexOf(cs.color||el.getAttribute('color'));if(hc)s2.c=hc;
+  const blk=BLK.test(tg)||/block|list-item|table/.test(cs.display||'');
+  if(tg==='UL'||tg==='OL'){nl();const L={ol:tg==='OL',i:+(el.getAttribute('start')||1),d:(lst?lst.d+1:0)};[...el.childNodes].forEach(c=>walk(c,s2,L));nl();return}
+  if(tg==='LI'){nl();const L=lst||{ol:false,i:1,d:0};out+='   '.repeat(L.d)+(L.ol?(L.i++)+'. ':(L.d?'◦ ':'• '));bare=out.length;[...el.childNodes].forEach(c=>walk(c,s2,L));nl();return}
+  if(blk)nl();
+  // Word: đoạn danh sách (mso-list) — ký hiệu bullet nằm trong span riêng
+  const msol=/mso-list/.test(el.getAttribute('style')||'')&&tg==='P';
+  const st0=out.length;[...el.childNodes].forEach(c=>{if(c.nodeType===1&&/mso-list:\s*Ignore/i.test(c.getAttribute('style')||''))return walk(c,s2,lst);walk(c,s2,lst)});
+  if(msol){const seg=out.slice(st0),m=seg.match(/^\s*([·•o§▪\-–]|\d+[.)])\s+/);if(m){const rep=/\d/.test(m[1])?m[1].replace(')','.')+' ':'• ';const d=m[0].length-rep.length;out=out.slice(0,st0)+rep+seg.slice(m[0].length);R.forEach(r=>{if(r.start>=st0+m[0].length)r.start-=d;else if(r.start+r.len>st0){const e=Math.max(st0+rep.length,r.start+r.len-d);r.start=Math.max(r.start,st0);r.len=e-r.start}})}}
+  if(tg==='P'&&!msol&&el.parentElement&&!/^(LI|TD|TH)$/.test(el.parentElement.tagName)&&el.textContent.trim()===''&&!el.querySelector('img')){if(out.endsWith('\n'))out+='\n';else if(out)out+='\n\n'}
+  if(blk)nl();if(tg==='TD'||tg==='TH'){if(el.nextElementSibling)out+=' | '}};
+ const body=doc.body||doc.documentElement;walk(body,{b:false},null);
+ // Gộp quá nhiều dòng trống, bỏ khoảng trắng cuối dòng, giữ vị trí định dạng
+ let txt='',map=[];for(let i=0;i<out.length;i++){map[i]=txt.length;const ch=out[i];if(ch===' '&&(out[i+1]==='\n'||i===out.length-1))continue;if(ch==='\n'&&txt.endsWith('\n\n'))continue;txt+=ch}map[out.length]=txt.length;
+ const lead=txt.length-txt.replace(/^\n+/,'').length;txt=txt.replace(/^\n+/,'').replace(/\n+$/,'');
+ const S2=R.map(r=>{const a=map[r.start]-lead,b=map[Math.min(out.length,r.start+r.len)]-lead;return {start:Math.max(0,a),len:Math.min(txt.length,b)-Math.max(0,a),st:r.st}}).filter(r=>r.len>0&&txt.slice(r.start,r.start+r.len).trim());
+ return {text:txt,fmt:S2}}
+/* Văn bản thường kiểu Markdown (**đậm**, *nghiêng*, ~~gạch~~, "- " đầu dòng) */
+function zRichFromMD(t){const R=[];let txt=String(t).replace(/\r\n?/g,'\n').replace(/^[ \t]*[-*+][ \t]+/gm,'• ').replace(/^#{1,6}[ \t]+(.+)$/gm,'**$1**');
+ const rx=/\*\*([^*\n]+?)\*\*|__([^_\n]+?)__|~~([^~\n]+?)~~|(?<![*\w])\*([^*\n]+?)\*(?![*\w])/g;let out='',last=0,m;
+ while((m=rx.exec(txt))){out+=txt.slice(last,m.index);const inner=m[1]||m[2]||m[3]||m[4],st=m[1]||m[2]?'b':m[3]?'s':'i';R.push({start:out.length,len:inner.length,st});out+=inner;last=rx.lastIndex}out+=txt.slice(last);return {text:out,fmt:R}}
+function zPasteRich(e){const Z=S.z,ta=e.target,cd=e.clipboardData;if(!cd||!Z)return false;const html=cd.getData('text/html'),plain=cd.getData('text/plain');
+ let P=null;if(html&&/<[a-z]/i.test(html)){try{P=zRichFromHTML(html)}catch(_){P=null}if(P&&!P.text.trim()&&plain)P=null}
+ if(!P&&plain&&/\*\*[^*\n]+\*\*|~~[^~\n]+~~|^[ \t]*[-*+][ \t]+\S/m.test(plain))P=zRichFromMD(plain);
+ if(!P)return false;e.preventDefault();const v=ta.value,a=ta.selectionStart,b=ta.selectionEnd,nv=v.slice(0,a)+P.text+v.slice(b),on=Z.fmtOn;Z.fmtOn=[];zFmtShift(v,nv);Z.fmtOn=on;
+ Z.fmt=(Z.fmt||[]).concat(P.fmt.map(r=>({start:r.start+a,len:r.len,st:r.st})));zFmtNorm();Z.draft=nv;ta.value=nv;const p=a+P.text.length;ta.setSelectionRange(p,p);ta.dispatchEvent(new Event('input',{bubbles:true}));zSyncHl();zTaFit(ta);
+ if(P.fmt.length)toast('Đã dán và giữ định dạng ('+P.fmt.length+' đoạn đậm/nghiêng/màu).');return true}
 function zTaFit(ta){ta=ta||$('#zsendT');if(!ta)return;const Z=S.z||{};if(Z.taFix==null){try{Z.taFix=+localStorage.getItem('zx_taFix')||0}catch(_){Z.taFix=0}}const mx=Math.max(160,Math.round(innerHeight*.4)),mn=Z.taFix||0;ta.style.height='auto';const sh=ta.scrollHeight,h=Math.max(mn,Math.min(mx,sh));ta.style.height=h+'px';ta.style.overflowY=sh>h+2?'auto':'hidden';Z.taH=h;const hl=$('#zxhl');if(hl)hl.scrollTop=ta.scrollTop}
 function zSyncHl(){const ta=$('#zsendT'),hl=$('#zxhl');if(ta&&hl){hl.innerHTML=zHl(ta.value);hl.scrollTop=ta.scrollTop}}
 function zAddFiles(list){const Z=S.z;Z.files=Z.files||[];[...list].slice(0,10).forEach(f=>{if(f.size>20e6){toast('Tệp "'+f.name+'" quá 20MB, Zalo không nhận.',1);return}const r=new FileReader();r.onload=()=>{const b64=String(r.result).split(',')[1]||'';Z.files.push({name:f.name||('anh-'+Date.now()+'.png'),b64,img:/^image\//.test(f.type)?String(r.result):''});render();const t=$('#zsendT');if(t)t.focus()};r.readAsDataURL(f)})}
@@ -3276,7 +3318,7 @@ document.addEventListener('dblclick',e=>{if(e.target.closest&&e.target.closest('
 ['dragenter','dragover'].forEach(k=>document.addEventListener(k,e=>{const z=e.target.closest&&e.target.closest('.zx');if(!z||!S.z||!S.z.open||!e.dataTransfer||![...e.dataTransfer.types].includes('Files'))return;e.preventDefault();z.classList.add('zdrag')}));
 document.addEventListener('dragleave',e=>{const z=document.querySelector('.zx.zdrag');if(z&&(!e.relatedTarget||!z.contains(e.relatedTarget)))z.classList.remove('zdrag')});
 document.addEventListener('drop',e=>{const z=e.target.closest&&e.target.closest('.zx');if(!z)return;z.classList.remove('zdrag');if(!S.z||!S.z.open||!e.dataTransfer||!e.dataTransfer.files.length)return;e.preventDefault();zAddFiles(e.dataTransfer.files)});
-document.addEventListener('paste',e=>{if(e.target.id!=='zsendT')return;const fs=[...(e.clipboardData&&e.clipboardData.files||[])];if(fs.length){e.preventDefault();zAddFiles(fs)}});
+document.addEventListener('paste',e=>{if(e.target.id!=='zsendT')return;const fs=[...(e.clipboardData&&e.clipboardData.files||[])];const ht=e.clipboardData&&e.clipboardData.getData('text/html');if(fs.length&&!(ht&&e.clipboardData.getData('text/plain'))){e.preventDefault();zAddFiles(fs);return}zPasteRich(e)});
 document.addEventListener('scroll',e=>{if(e.target&&e.target.id==='zsendT'){const hl=$('#zxhl');if(hl)hl.scrollTop=e.target.scrollTop}},true);
 document.addEventListener('input',e=>{if(e.target.id!=='zsendT'||!S.z)return;const Z=S.z,ta=e.target,was=!!(Z.draft||'').trim(),oldV=Z.draft||'';Z.draft=ta.value;zFmtShift(oldV,ta.value);if(Z.ment&&Z.ment.length)Z.ment=Z.ment.filter(m=>ta.value.includes('@'+m.name));zSyncHl();zTaFit(ta);if(was!==!!ta.value.trim()){const sb=document.querySelector('.zxsend,.zxlike');if(sb)sb.outerHTML=ta.value.trim()?'<button class="zxsend" data-zsend="1" title="Gửi (Enter)">'+ZI.send+'</button>':'<button class="zxlike" data-zlike="1" title="Gửi 👍">👍</button>'}const O=Z.open,ot=O&&(Z.threads||[]).find(x=>x.key===O.key);if(!ot||!ot.nhom)return;const c=ta.selectionStart,m=ta.value.slice(0,c).match(/(^|\s)@([^\s@]{0,30})$/);const nq=m?m[2]:null;if(nq!==Z.mq){Z.mq=nq;Z.mi=0;if(nq!=null)zG(O);render()}});
 document.addEventListener('keydown',e=>{if(e.target.id!=='zsendT')return;const Z=S.z||{};if((e.ctrlKey||e.metaKey)&&['b','i','u'].includes(e.key.toLowerCase())){e.preventDefault();zFmtApply(e.key.toLowerCase());return}const box=document.querySelector('.zmentbox');if(box&&Z.mq!=null){const bs=[...box.querySelectorAll('button')];if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();Z.mi=((Z.mi||0)+(e.key==='ArrowDown'?1:-1)+bs.length)%bs.length;render();return}if((e.key==='Enter'||e.key==='Tab')&&bs[Z.mi||0]){e.preventDefault();zMentPick(bs[Z.mi||0].dataset.zment);return}if(e.key==='Escape'){Z.mq=null;render();return}}if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();zSend()}});
